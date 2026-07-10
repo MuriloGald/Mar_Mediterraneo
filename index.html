@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Harmonia Mar Mediterrâneo - Portal Inteligente do Condomínio. Organização, transparência e engajamento comunitário em uma única plataforma de elite.">
+  <title>Mar Mediterrâneo | Portal do Condomínio</title>
+  
+  <!-- Fontes Premium -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Lucide Icons (CDN para rendering limpo e leve) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Supabase JS SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- Estilos customizados -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Overlay de Carregamento Inicial -->
+  <div id="app-loading-overlay" style="position:fixed;inset:0;z-index:9999;background:#060A14;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+    <i data-lucide="shield-check" style="width:48px;height:48px;color:#6366F1;"></i>
+    <p style="font-family:'Outfit',sans-serif;font-size:1rem;color:#94A3B8;letter-spacing:0.5px;">Conectando ao banco de dados...</p>
+    <div style="width:200px;height:3px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;">
+      <div id="loading-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#6366F1,#8B5CF6);border-radius:4px;transition:width 0.4s ease;"></div>
+    </div>
+  </div>
+
+  <!-- Efeito de Fundo: Partículas Fluídas Neon (Glows Decorativos) -->
+  <div class="glow-bg glow-primary"></div>
+  <div class="glow-bg glow-secondary"></div>
+  <div class="glow-bg glow-tertiary"></div>
+
+  <!-- TELA DE LOGIN GLASSMORPHIC -->
+  <div id="login-container" class="login-container">
+    <div class="card glass-card login-card">
+      <div class="login-brand text-center">
+        <div class="brand-logo margin-auto mb-16">
+          <i data-lucide="shield-check" class="logo-icon glow-icon"></i>
+        </div>
+        <h2 style="font-family: var(--font-title); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 2px;">Residencial Mar Mediterrâneo</h2>
+        <p style="font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 24px;">Insira suas credenciais para acessar o portal inteligente</p>
+      </div>
+
+      <form id="form-login" class="standard-form">
+        <div class="form-group">
+          <label for="login-unit"><i data-lucide="home"></i> Unidade / Perfil</label>
+          <select id="login-unit" required>
+            <option value="" disabled selected>Selecione sua unidade...</option>
+            <option value="Apto 101">Apartamento 101 (João Silva)</option>
+            <option value="Apto 102">Apartamento 102 (Dione Borges)</option>
+            <option value="Apto 201">Apartamento 201 (Mariana Costa)</option>
+            <option value="Apto 202">Apartamento 202 (Roberto Ramos)</option>
+            <option value="Apto 301">Apartamento 301 (Carlos Souza)</option>
+            <option value="Apto 302">Apartamento 302 (Carla Dias)</option>
+            <option value="Apto 401">Apartamento 401 (Ana Prestadora)</option>
+            <option value="Apto 402">Apartamento 402 (Julio Silva)</option>
+            <option value="Síndico">Síndico (Administração)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="login-password"><i data-lucide="key-round"></i> Senha de Acesso</label>
+          <div class="password-wrapper" style="width: 100%; position: relative;">
+            <input type="password" id="login-password" placeholder="Digite sua senha..." required style="padding-right: 40px;">
+            <button type="button" class="btn-icon-sm" id="btn-toggle-login-pass" title="Exibir Senha" style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); z-index: 5; background: transparent; border: none; cursor: pointer;">
+              <i data-lucide="eye" id="login-pass-eye" style="width: 16px; height: 16px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 10px; font-weight: 700; font-size: 0.9rem;">
+          <i data-lucide="log-in"></i> Entrar no Hub
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- CONTAINER PRINCIPAL -->
+  <div class="app-container" id="app-container" style="display: none;">
+    
+    <!-- BARRA LATERAL (SIDEBAR) -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <i data-lucide="shield-check" class="logo-icon glow-icon"></i>
+        </div>
+        <div class="brand-text">
+          <h1>Mar Mediterrâneo</h1>
+          <span>Residence Hub</span>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-target="dashboard" id="btn-nav-dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-target="ocorrencias" id="btn-nav-ocorrencias">
+          <i data-lucide="clipboard-list"></i>
+          <span>Ocorrências</span>
+        </button>
+        <button class="nav-item" data-target="transparencia" id="btn-nav-transparencia">
+          <i data-lucide="landmark"></i>
+          <span>Transparência</span>
+        </button>
+        <button class="nav-item" data-target="forum" id="btn-nav-forum">
+          <i data-lucide="messages-square"></i>
+          <span>Fórum Moradores</span>
+        </button>
+        <button class="nav-item" data-target="gestao" id="btn-nav-gestao">
+          <i data-lucide="briefcase"></i>
+          <span>Painel do Síndico</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="app-status" style="margin-bottom: 12px;">
+          <span class="status-indicator online"></span>
+          <span>Hub Conectado</span>
+        </div>
+        <button id="btn-logout" class="btn btn-outline btn-block btn-sm btn-logout" style="border-color: rgba(255, 102, 26, 0.25); color: var(--color-orange); display: flex; align-items: center; justify-content: center; gap: 6px;">
+          <i data-lucide="log-out" style="width: 14px; height: 14px;"></i> Sair da Conta
+        </button>
+      </div>
+    </aside>
+
+    <!-- ÁREA DE CONTEÚDO PRINCIPAL -->
+    <main class="main-content">
+      
+      <!-- CABEÇALHO DO TOPO (HEADER) -->
+      <header class="top-header">
+        <div class="header-title">
+          <h2 id="section-title">Painel Geral</h2>
+          <p id="section-subtitle">Visão geral do condomínio, consumos e chamados ativos.</p>
+        </div>
+
+        <div class="header-controls">
+          <!-- Indicador de Perfil Ativo -->
+          <div class="profile-badge-box" id="profile-badge-box">
+            <span class="badge badge-indigo" id="active-profile-badge" style="font-size: 0.78rem; padding: 6px 14px; display: flex; align-items: center; gap: 6px; font-weight: 700; border-radius: 20px;">
+              <i data-lucide="shield-check" style="width: 14px; height: 14px;"></i> <span id="active-profile-name">Acesso: Morador</span>
+            </span>
+          </div>
+
+          <!-- Relógio Digital Neon -->
+          <div class="digital-clock" id="digital-clock">
+            12:00:00
+          </div>
+        </div>
+      </header>
+
+      <!-- SEÇÕES SPA -->
+      
+      <!-- SEÇÃO 1: DASHBOARD GERAL -->
+      <section id="dashboard" class="spa-section active-section">
+        
+        <!-- Grid de Cards de Estatísticas/Widgets Rápidos -->
+        <div class="dashboard-grid">
+          
+          <!-- Widget 1: Boas-Vindas e Notificações -->
+          <div class="card glass-card welcome-card col-span-2">
+            <div class="welcome-header">
+              <div class="welcome-info">
+                <h3>Olá, <span id="user-display-name">Morador do Apto 102</span>!</h3>
+                <p>Bem-vindo ao portal oficial do **Condomínio Residencial Mar Mediterrâneo** (4 andares • 8 apartamentos). O condomínio está operando normalmente hoje.</p>
+              </div>
+              <div class="welcome-avatar">
+                <i data-lucide="user" class="avatar-icon"></i>
+              </div>
+            </div>
+            
+            <div class="alert-box glow-alert">
+              <div class="alert-icon"><i data-lucide="bell" class="pulse-animation"></i></div>
+              <div class="alert-text">
+                <strong>Aviso Urgente:</strong> Vistoria de Prevenção contra Incêndio (AVCB) programada para quarta-feira às 14h. Por favor, facilitem o acesso às áreas comuns.
+              </div>
+            </div>
+          </div>
+
+          <!-- Widget 2: Status do Clima Local -->
+          <div class="card glass-card weather-card">
+            <div class="weather-header">
+              <div class="weather-title">
+                <h4>Palhoça, SC</h4>
+                <p id="weather-date">Segunda-feira, 01 Junho</p>
+              </div>
+              <div class="weather-icon-box">
+                <i data-lucide="cloud-sun" class="weather-icon glow-cyan"></i>
+              </div>
+            </div>
+            <div class="weather-temp">
+              <h2>21°C</h2>
+              <span>Parcialmente Ensolarado</span>
+            </div>
+            <div class="weather-details">
+              <div>
+                <span><i data-lucide="droplets"></i> Umidade:</span>
+                <strong>72%</strong>
+              </div>
+              <div>
+                <span><i data-lucide="wind"></i> Vento:</span>
+                <strong>14 km/h</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Widget 3: Meu Consumo Individual (Apto Selecionado) -->
+          <div class="card glass-card consumption-card col-span-2">
+            <div class="card-header-actions" style="margin-bottom: 12px;">
+              <div>
+                <h4 id="dash-consumption-unit-title">Consumo Individual</h4>
+                <p class="card-desc" style="margin-bottom: 0;">Fatura de Gás e Água por mês de referência</p>
+              </div>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <label for="select-resident-month" style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 0;">Mês:</label>
+                <select id="select-resident-month" class="badge badge-success" style="background: var(--bg-glass); border: 1px solid var(--border-glass); border-radius: var(--border-radius-sm); color: #fff; cursor: pointer; font-size: 0.74rem; font-weight: 700; padding: 2px 8px; font-family: var(--font-body);">
+                  <!-- Inserido dinamicamente via JS -->
+                </select>
+              </div>
+            </div>
+            
+            <div class="consumption-individual-box">
+              <div class="consumption-item">
+                <div class="consumption-info">
+                  <span><i data-lucide="droplet" class="text-cyan"></i> Água (Águas de Palhoça)</span>
+                  <strong id="dash-water-cost">R$ 0,00</strong>
+                </div>
+                <div class="progress-bar-container">
+                  <div class="progress-bar bar-cyan" id="dash-water-bar" style="width: 0%;"></div>
+                </div>
+                <span class="consumption-status text-cyan" id="dash-water-desc">Aguardando lançamento do síndico</span>
+              </div>
+
+              <div class="consumption-item" style="margin-bottom: 0;">
+                <div class="consumption-info">
+                  <span><i data-lucide="flame" class="text-orange"></i> Gás GLP Predial</span>
+                  <strong id="dash-gas-cost">R$ 0,00</strong>
+                </div>
+                <div class="progress-bar-container">
+                  <div class="progress-bar bar-orange" id="dash-gas-bar" style="width: 0%;"></div>
+                </div>
+                <span class="consumption-status text-orange" id="dash-gas-desc">Aguardando lançamento do síndico</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Widget 4: Meus Chamados Ativos -->
+          <div class="card glass-card my-reservations-card">
+            <h4>Meus Chamados Ativos</h4>
+            <p class="card-desc">Status das ocorrências que você abriu</p>
+            <div class="reservations-list-mini" id="my-ocorrencias-mini">
+              <!-- Inserido dinamicamente via JS -->
+              <div class="no-data">
+                <i data-lucide="clipboard"></i>
+                <p>Nenhuma ocorrência registrada por você.</p>
+              </div>
+            </div>
+            <button class="btn btn-primary btn-block btn-goto-tab" data-target="ocorrencias">
+              <i data-lucide="plus-circle"></i> Abrir Novo Chamado
+            </button>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- SEÇÃO 2: REGISTRO DE OCORRÊNCIAS & CHAMADOS -->
+      <section id="ocorrencias" class="spa-section">
+        
+        <div class="grid-layout-2">
+          
+          <!-- Formulário de Abertura de Chamado -->
+          <div class="card glass-card">
+            <h4>Reportar Ocorrência</h4>
+            <p class="card-desc">Registre um problema estrutural ou manutenção necessária para a ação do síndico.</p>
+            
+            <form id="form-ocorrencia" class="standard-form">
+              <div class="form-group">
+                <label for="occ-category"><i data-lucide="tag"></i> Categoria do Chamado</label>
+                <select id="occ-category" required>
+                  <option value="" disabled selected>Selecione a categoria...</option>
+                  <option value="Elevador (Otis)">Elevador Otis (Contrato PP5747)</option>
+                  <option value="Iluminação">Iluminação (Corredores, Garagens)</option>
+                  <option value="Limpeza & Conservação">Limpeza & Conservação</option>
+                  <option value="Garagem & Portões">Garagem & Portões de Acesso</option>
+                  <option value="Hidráulica & Água">Hidráulica & Águas de Palhoça</option>
+                  <option value="Outros">Outros Assuntos</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="occ-location"><i data-lucide="map-pin"></i> Localização do Problema</label>
+                <input type="text" id="occ-location" placeholder="Ex: Garagem G2, Hall Bloco A, Elevador Social..." required>
+              </div>
+
+              <div class="form-group">
+                <label for="occ-description"><i data-lucide="align-left"></i> Detalhamento da Ocorrência</label>
+                <textarea id="occ-description" rows="4" placeholder="Descreva o problema com o máximo de detalhes possível para agilizar a vistoria..." required></textarea>
+              </div>
+
+              <div class="form-group">
+                <label><i data-lucide="image"></i> Foto de Evidência (Simulado)</label>
+                <div class="glass-panel text-center" style="border-style: dashed; cursor: pointer; padding: 20px 10px;" id="simulated-upload">
+                  <i data-lucide="upload-cloud" class="text-cyan" style="width: 24px; height: 24px; margin-bottom: 6px;"></i>
+                  <p style="font-size: 0.72rem; color: var(--text-secondary);" id="upload-status">Clique para simular o envio de uma foto</p>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block" id="btn-submit-ocorrencia">
+                <i data-lucide="check-square"></i> Registrar Ocorrência
+              </button>
+            </form>
+          </div>
+
+          <!-- Chamados Ativos e Painel Síndico Integrado -->
+          <div class="flex-column gap-20">
+            
+            <!-- Quadro Geral de Chamados Ativos -->
+            <div class="card glass-card">
+              <div class="card-header-actions">
+                <div>
+                  <h4>Quadro de Chamados Ativos</h4>
+                  <p class="card-desc">Histórico de chamados do Condomínio Mar Mediterrâneo e seu status de resolução.</p>
+                </div>
+                <span class="badge badge-indigo">Mar Mediterrâneo</span>
+              </div>
+              
+              <div class="ocorrencias-list" id="ocorrencias-list-all">
+                <!-- Preenchido via JS -->
+              </div>
+            </div>
+
+            <!-- Meus Chamados Abertos -->
+            <div class="card glass-card">
+              <h4>Meus Chamados Abertos</h4>
+              <p class="card-desc">Lista detalhada de chamados registrados pelo seu apartamento.</p>
+              <div class="ocorrencias-list" id="ocorrencias-list-my">
+                <!-- Preenchido via JS -->
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- SEÇÃO 3: TRANSPARÊNCIA & ASSEMBLEIA -->
+      <section id="transparencia" class="spa-section">
+        
+        <div class="grid-layout-2">
+          
+          <!-- Lado Esquerdo: Gráficos Financeiros em SVG e Faturas -->
+          <div class="flex-column gap-20">
+            
+            <!-- Gráfico Financeiro SVG -->
+            <div class="card glass-card">
+              <div class="card-header-actions">
+                <div>
+                  <h4>Fluxo de Caixa</h4>
+                  <p class="card-desc">Demonstrativo de receitas, despesas e fundo de reserva</p>
+                </div>
+                <span class="badge badge-success">Maio/2026</span>
+              </div>
+              
+              <div class="financial-chart-container">
+                <!-- Renderizador de Gráficos SVG Dinâmico -->
+                <svg id="financial-svg-chart" viewBox="0 0 400 200" class="svg-chart">
+                  <!-- Eixos e Gráficos de Barras Inseridos pelo JS -->
+                </svg>
+              </div>
+              
+              <div class="chart-legend">
+                <span class="legend-item"><span class="legend-dot bg-emerald"></span> Receitas (Condomínio): R$ 18.420</span>
+                <span class="legend-item"><span class="legend-dot bg-orange"></span> Despesas Fixas/Variáveis: R$ 13.910</span>
+                <span class="legend-item"><span class="legend-dot bg-cyan"></span> Fundo de Reserva Acumulado: R$ 42.500</span>
+              </div>
+            </div>
+
+            <!-- Cofre de Documentos (Acesso às Atas e Regulamentos) -->
+            <div class="card glass-card">
+              <h4>Cofre de Documentos Oficiais</h4>
+              <p class="card-desc">Transparência jurídica e assemblear em dia.</p>
+              
+              <div class="document-list">
+                <div class="document-item">
+                  <div class="doc-icon"><i data-lucide="file-text" class="text-orange"></i></div>
+                  <div class="doc-info">
+                    <h5>Ata de Assembleia Geral Ordinária (Maio/2026)</h5>
+                    <span>Formato: PDF • Tamanho: 1.2 MB • Publicado em: 20/05/2026</span>
+                  </div>
+                  <button class="btn btn-outline btn-sm btn-download-sim" data-file="Ata_Assembleia_Maio_2026.pdf">
+                    <i data-lucide="download"></i> Baixar
+                  </button>
+                </div>
+
+                <div class="document-item">
+                  <div class="doc-icon"><i data-lucide="file-text" class="text-cyan"></i></div>
+                  <div class="doc-info">
+                    <h5>Regulamento Interno - Condomínio Mar Mediterrâneo</h5>
+                    <span>Formato: PDF • Tamanho: 4.8 MB • Revisão: 2025</span>
+                  </div>
+                  <button class="btn btn-outline btn-sm btn-download-sim" data-file="Regulamento_Interno_Mar_Mediterraneo.pdf">
+                    <i data-lucide="download"></i> Baixar
+                  </button>
+                </div>
+
+                <div class="document-item">
+                  <div class="doc-icon"><i data-lucide="landmark" class="text-emerald"></i></div>
+                  <div class="doc-info">
+                    <h5>Previsão Orçamentária Anual - Exercício 2026</h5>
+                    <span>Formato: PDF • Tamanho: 2.1 MB • Aprovado pela Assembleia</span>
+                  </div>
+                  <button class="btn btn-outline btn-sm btn-download-sim" data-file="Previsao_Orcamentaria_2026.pdf">
+                    <i data-lucide="download"></i> Baixar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Lado Direito: Votações Ativas (Assembleia Digital) -->
+          <div class="flex-column gap-20">
+            
+            <!-- Card de Votações -->
+            <div class="card glass-card">
+              <div class="card-header-actions">
+                <div>
+                  <h4>Assembleia Digital Ativa</h4>
+                  <p class="card-desc">Sua opinião constrói a governança do Mar Mediterrâneo</p>
+                </div>
+                <span class="badge badge-alert blink-fast"><i data-lucide="alert-circle"></i> Urgente</span>
+              </div>
+              
+              <div class="polls-container" id="polls-container">
+                <!-- Enquetes inseridas dinamicamente via JS -->
+              </div>
+            </div>
+
+            <!-- Cronograma de Operações & Manutenções (Linha do Tempo) -->
+            <div class="card glass-card">
+              <h4>Timeline de Manutenção Preventiva</h4>
+              <p class="card-desc">Controle de vistorias obrigatórias e conformidades normativas</p>
+              
+              <div class="timeline">
+                
+                <div class="timeline-item active">
+                  <div class="timeline-badge bg-emerald"><i data-lucide="shield-check"></i></div>
+                  <div class="timeline-content">
+                    <h5>Vistoria de Prevenção contra Incêndio (AVCB)</h5>
+                    <p>Auditoria geral sob a emanação da **IN 1 do CBMSC** conduzida pela equipe técnica contratada pelo condomínio Mar Mediterrâneo.</p>
+                    <span class="timeline-date"><i data-lucide="calendar"></i> Agendado: 03 Junho, 14:00</span>
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-badge bg-cyan"><i data-lucide="wrench"></i></div>
+                  <div class="timeline-content">
+                    <h5>Manutenção Preventiva Otis Elevadores</h5>
+                    <p>Lubrificação técnica, calibração do quadro de comando e teste de freios de emergência do contrato PP5747.</p>
+                    <span class="timeline-date"><i data-lucide="check-circle-2"></i> Concluído em: 25 Maio/2026</span>
+                  </div>
+                </div>
+
+                <div class="timeline-item">
+                  <div class="timeline-badge bg-orange"><i data-lucide="droplets"></i></div>
+                  <div class="timeline-content">
+                    <h5>Limpeza das Caixas d'Água e Cisterna</h5>
+                    <p>Esgotamento técnico, higienização química e análise bacteriológica das águas prediais de Palhoça.</p>
+                    <span class="timeline-date"><i data-lucide="clock"></i> Próxima: Setembro/2026</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- SEÇÃO 4: FÓRUM COMUNITÁRIO -->
+      <section id="forum" class="spa-section">
+        
+        <div class="grid-layout-forum">
+          
+          <!-- Esquerda: Feed e Criador de Post -->
+          <div class="flex-column gap-20">
+            
+            <!-- Criar Novo Post -->
+            <div class="card glass-card">
+              <h4>Novo Comunicado ou Post</h4>
+              <p class="card-desc">Escreva sugestões, dúvidas, avise sobre algo perdido ou faça um anúncio.</p>
+              
+              <form id="form-forum-post" class="standard-form">
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="post-category"><i data-lucide="tag"></i> Categoria</label>
+                    <select id="post-category" required>
+                      <option value="Geral" selected>💡 Discussão Geral</option>
+                      <option value="Sugestão">💡 Sugestão / Ideias</option>
+                      <option value="Achados">🔍 Achados & Perdidos</option>
+                      <option value="Ocorrência">🛠️ Ocorrência / Manutenção</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="post-title"><i data-lucide="type"></i> Título curto</label>
+                    <input type="text" id="post-title" placeholder="Ex: Chaves caídas na garagem" required>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="post-content"><i data-lucide="text"></i> Descrição</label>
+                  <textarea id="post-content" rows="3" placeholder="Escreva os detalhes da sua mensagem..." required></textarea>
+                </div>
+
+                <div class="flex-end">
+                  <button type="submit" class="btn btn-primary" id="btn-submit-post">
+                    <i data-lucide="send"></i> Publicar no Fórum
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Feed de Mensagens -->
+            <div class="forum-feed-header">
+              <h4>Feed Comunitário</h4>
+              <div class="feed-filters">
+                <button class="filter-btn active" data-filter="all">Todos</button>
+                <button class="filter-btn" data-filter="Geral">Discussão</button>
+                <button class="filter-btn" data-filter="Sugestão">Sugestões</button>
+                <button class="filter-btn" data-filter="Achados">Achados</button>
+                <button class="filter-btn" data-filter="Ocorrência">Ocorrências</button>
+              </div>
+            </div>
+
+            <div class="forum-posts-container" id="forum-posts-container">
+              <!-- Inserido dinamicamente via JS -->
+            </div>
+
+          </div>
+
+          <!-- Direita: Barra Lateral do Fórum (Regras e Destaques) -->
+          <div class="flex-column gap-20">
+            
+            <div class="card glass-card">
+              <h4>Código de Convivência</h4>
+              <p class="card-desc">Regras básicas para manter a harmonia no fórum</p>
+              
+              <ul class="bullet-list">
+                <li><i data-lucide="check" class="text-emerald"></i> Seja respeitoso e cordial com os vizinhos.</li>
+                <li><i data-lucide="check" class="text-emerald"></i> Evite fazer cobranças pessoais. Use os canais oficiais do síndico para reclamações de unidades.</li>
+                <li><i data-lucide="check" class="text-emerald"></i> Mantenha o foco em assuntos do Condomínio Mar Mediterrâneo.</li>
+                <li><i data-lucide="check" class="text-emerald"></i> Para emergências de infraestrutura, avise a portaria ou acione o síndico diretamente.</li>
+              </ul>
+            </div>
+
+            <div class="card glass-card">
+              <h4>Contatos Úteis do Condomínio</h4>
+              <p class="card-desc">Contatos e telefones de suporte rápido</p>
+              
+              <div class="contact-links-list">
+                <div class="contact-link-item">
+                  <div class="c-icon"><i data-lucide="phone-call" class="text-cyan"></i></div>
+                  <div class="c-info">
+                    <h5>Portaria Guarita</h5>
+                    <span>Ramal Interno: 9001 (24 horas)</span>
+                  </div>
+                </div>
+                
+                <div class="contact-link-item">
+                  <div class="c-icon"><i data-lucide="user-cog" class="text-indigo"></i></div>
+                  <div class="c-info">
+                    <h5>Administração / Síndico</h5>
+                    <span>E-mail: sindico@residencialmarmediterraneo.com</span>
+                  </div>
+                </div>
+                
+                <div class="contact-link-item">
+                  <div class="c-icon"><i data-lucide="shield-alert" class="text-orange"></i></div>
+                  <div class="c-info">
+                    <h5>Corpo de Bombeiros Palhoça</h5>
+                    <span>Telefone: 193 (Emergência)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- SEÇÃO 5: PAINEL DO SÍNDICO (GESTÃO MAR MEDITERRÂNEO) -->
+      <section id="gestao" class="spa-section">
+        
+        <!-- Tela de Acesso Negado -->
+        <div class="restricted-access-overlay" id="restricted-overlay">
+          <div class="card glass-card restricted-card text-center">
+            <div class="lock-icon-box">
+              <i data-lucide="lock" class="pulse-animation glow-orange"></i>
+            </div>
+            <h3>Acesso Restrito ao Síndico</h3>
+            <p>Este painel contém informações de faturamento confidencial, senhas operacionais do condomínio Mar Mediterrâneo, lançamento de consumos e canais diretos de suporte administrativo.</p>
+            <p class="text-orange"><strong>Para acessar este painel, selecione o Perfil "Síndico" no topo da página.</strong></p>
+            <button class="btn btn-outline" id="btn-force-sindico">
+              <i data-lucide="key-round"></i> Alternar para Perfil Síndico
+            </button>
+          </div>
+        </div>
+
+        <!-- Painel Real de Gestão do Síndico -->
+        <div class="gestao-content" id="gestao-content-wrapper">
+          
+          <!-- Welcome Box do Síndico com Ficha Cadastral e Endereço Completo -->
+          <div class="welcome-box-sindico glass-panel" style="display: flex; flex-direction: column; align-items: stretch; gap: 16px; padding: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border-glass); padding-bottom: 14px;">
+              <div class="welcome-sindico-text">
+                <h4 style="font-family: var(--font-title); font-size: 1.3rem; font-weight: 800; letter-spacing: -0.5px;">Condomínio Residencial Mar Mediterrâneo</h4>
+                <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">Painel Administrativo do Síndico • Gestão de Contas, Leituras e Manutenções</p>
+              </div>
+              <div style="text-align: right;">
+                <span class="badge badge-indigo" style="font-size: 0.65rem;">Fundado em: 20/01/2016</span>
+              </div>
+            </div>
+
+            <!-- Ficha Cadastral do Mediterrâneo (Endereço Completo CEP com detalhes) -->
+            <div class="condo-details-horizontal-bar" style="display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; font-size: 0.84rem;">
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <span style="color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Endereço do Condomínio</span>
+                <span style="display: flex; align-items: center; gap: 6px; color: var(--text-primary); font-weight: 600;">
+                  <i data-lucide="map-pin" class="text-cyan" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
+                  Rua Valdir Guthia, s/n (Lote 98)
+                </span>
+                <span style="color: var(--text-secondary); font-size: 0.78rem; margin-left: 22px;">
+                  Bairro: **Aririú** • Palhoça / SC • CEP: **88135-186**
+                </span>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 6px; border-left: 1px solid var(--border-glass); padding-left: 20px;">
+                <span style="color: var(--text-secondary); font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Dados Cadastrais</span>
+                <div style="display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; color: var(--text-secondary);">
+                  <div>CNPJ: <strong class="text-indigo" style="font-size: 0.84rem;">26.389.372/0001-45</strong></div>
+                  <div>Estrutura: <strong>4 andares • 8 apartamentos</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Grade Superior de Gestão: Missões + Contas Lado a Lado -->
+          <div class="gestao-top-grid">
+
+            <!-- Quadro de Controle de Missões do Síndico -->
+            <div class="card glass-card" id="sindico-missions-card" style="margin-top: 0; margin-bottom: 0;">
+              <div class="card-header-actions" style="margin-bottom: 16px;">
+                <div>
+                  <h4 style="display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="check-square" class="text-cyan"></i> Missões Operacionais do Síndico
+                  </h4>
+                  <p class="card-desc" style="margin-bottom: 0;">Planejamento de obrigações semanais, mensais e anuais do condomínio.</p>
+                </div>
+                <button class="btn btn-primary btn-sm" id="btn-open-add-mission-modal">
+                  <i data-lucide="plus"></i> Nova Missão
+                </button>
+              </div>
+
+              <!-- Seletor de Abas Interno (Recorrência) -->
+              <div class="mission-tabs-selector" style="display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border-glass); padding-bottom: 12px;">
+                <button class="mission-tab-btn active" data-tab="semanal" style="background: transparent; border: none; font-family: var(--font-body); font-weight: 600; font-size: 0.84rem; color: var(--text-primary); cursor: pointer; padding: 6px 16px; border-radius: 20px; border: 1px solid var(--color-indigo); box-shadow: 0 0 10px rgba(88,77,255,0.15);">
+                  📅 Semanais / Quinzenais
+                </button>
+                <button class="mission-tab-btn" data-tab="mensal" style="background: transparent; border: none; font-family: var(--font-body); font-weight: 600; font-size: 0.84rem; color: var(--text-secondary); cursor: pointer; padding: 6px 16px; border-radius: 20px; border: 1px solid transparent;">
+                  📆 Mensais / Semestrais
+                </button>
+                <button class="mission-tab-btn" data-tab="anual" style="background: transparent; border: none; font-family: var(--font-body); font-weight: 600; font-size: 0.84rem; color: var(--text-secondary); cursor: pointer; padding: 6px 16px; border-radius: 20px; border: 1px solid transparent;">
+                  🏆 Anuais
+                </button>
+              </div>
+
+              <!-- Listagem de Missões -->
+              <div class="missions-list" id="sindico-missions-list" style="display: flex; flex-direction: column; gap: 12px;">
+                <!-- Inserido dinamicamente via JS -->
+              </div>
+            </div>
+
+            <!-- Quadro de Checklist de Contas a Pagar -->
+            <div class="card glass-card" id="sindico-payments-card" style="margin-top: 0; margin-bottom: 0;">
+              <div class="card-header-actions" style="margin-bottom: 16px;">
+                <div>
+                  <h4 style="display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="coins" class="text-orange"></i> Contas a Pagar
+                  </h4>
+                  <p class="card-desc" style="margin-bottom: 0;">Checklist de despesas fixas e variáveis do Mediterrâneo.</p>
+                </div>
+                <span class="badge badge-indigo text-glow" id="lbl-payments-progress">0/9 Pagas</span>
+              </div>
+
+              <!-- Progresso Geral de Pagamentos -->
+              <div class="progress-bar-container" style="margin-bottom: 20px; height: 6px;">
+                <div class="progress-bar bar-orange" id="payments-progress-bar" style="width: 0%;"></div>
+              </div>
+
+              <!-- Listagem de Contas -->
+              <div class="payments-checklist-box" style="display: flex; flex-direction: column; gap: 10px;">
+                
+                <!-- Conta 1: Faxineira -->
+                <div class="payment-item-row" data-id="faxineira" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="faxineira" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">🧹 FAXINEIRA</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Limpeza predial • Vence todo dia 2 • <strong style="color: var(--color-emerald);">R$ 450,00</strong></span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-faxineira" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 2: Pró-labore Síndico -->
+                <div class="payment-item-row" data-id="prolabore" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="prolabore" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">💼 PRÓ-LABORE SÍNDICO</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Dione Borges • Mensal • <strong style="color: var(--color-emerald);">R$ 1.000,00</strong></span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-prolabore" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 3: Celesc -->
+                <div class="payment-item-row" data-id="celesc" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="celesc" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">⚡ CELESC (Energia Comum)</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Áreas comuns prediais • Mensal</span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-celesc" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 4: Águas de Palhoça -->
+                <div class="payment-item-row" data-id="aguas" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="aguas" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">💧 ÁGUAS DE PALHOÇA</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Taxa básica e saneamento • Mensal</span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-aguas" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 5: Otis Elevadores -->
+                <div class="payment-item-row" data-id="otis" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="otis" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">🛗 OTIS ELEVADORES</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Contrato PP5747 • Mensal</span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-otis" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 6: Gás GLP Recarga -->
+                <div class="payment-item-row" data-id="gas" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="gas" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">🔥 RECARGA DE GÁS (GLP)</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Abastecimento sob demanda • Variável</span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-gas" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 7: Seguro Obrigatório -->
+                <div class="payment-item-row" data-id="seguro" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="seguro" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">🛡️ SEGURO PREDIAL INCÊNDIO</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Parcela mensal negociada</span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-seguro" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 8: Imposto ISS -->
+                <div class="payment-item-row" data-id="iss" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="iss" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">📋 IMPOSTO TRIBUTÁRIO (ISS)</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Retenção mensal de impostos</span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-iss" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+                <!-- Conta 9: Contabilidade -->
+                <div class="payment-item-row" data-id="contabilidade" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.01); border: 1px solid var(--border-glass); padding: 8px 12px; border-radius: var(--border-radius-md); transition: var(--transition-smooth);">
+                  <div class="payment-checkbox" data-id="contabilidade" style="width: 18px; height: 18px; border-radius: 4px; border: 2px solid var(--text-muted); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: var(--transition-smooth);">
+                    <i data-lucide="check" style="width: 10px; height: 10px; color: #fff; opacity: 0; transform: scale(0.6); transition: var(--transition-smooth);"></i>
+                  </div>
+                  <div style="flex-grow: 1;">
+                    <h5 class="payment-title-text" style="font-size: 0.8rem; font-weight: 600; transition: var(--transition-smooth);">🧾 CONTABILIDADE</h5>
+                    <span style="font-size: 0.65rem; color: var(--text-secondary);">Escritório contábil • Mensal</span>
+                  </div>
+                  <span class="badge badge-alert" id="badge-pay-contabilidade" style="font-size: 0.62rem; transition: var(--transition-smooth);">Pendente</span>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+          </div>
+
+          <!-- Lançamento de Leituras de Gás e Água -->
+          <div class="card glass-card" id="sindico-readings-card">
+            <div class="card-header-actions">
+              <div>
+                <h4>Lançamento de Consumos Individuais (Água & Gás)</h4>
+                <p class="card-desc">Insira as leituras para os 8 apartamentos do edifício. O custo é calculado dinamicamente.</p>
+              </div>
+              <span class="badge badge-indigo">Mar Mediterrâneo: 8 Apartamentos</span>
+            </div>
+
+            <div class="grid-layout-2" style="grid-template-columns: 1fr 340px; margin-top: 10px;">
+              
+              <!-- Seletor do Prédio (4 Andares, 2 Aptos por andar) -->
+              <div class="building-units-grid">
+                <div class="floor-row">
+                  <div class="floor-label">4º Andar</div>
+                  <div class="units-row">
+                    <button class="unit-btn" data-unit="Apto 401">Apto 401</button>
+                    <button class="unit-btn" data-unit="Apto 402">Apto 402</button>
+                  </div>
+                </div>
+                
+                <div class="floor-row">
+                  <div class="floor-label">3º Andar</div>
+                  <div class="units-row">
+                    <button class="unit-btn" data-unit="Apto 301">Apto 301</button>
+                    <button class="unit-btn" data-unit="Apto 302">Apto 302</button>
+                  </div>
+                </div>
+
+                <div class="floor-row">
+                  <div class="floor-label">2º Andar</div>
+                  <div class="units-row">
+                    <button class="unit-btn" data-unit="Apto 201">Apto 201</button>
+                    <button class="unit-btn" data-unit="Apto 202">Apto 202</button>
+                  </div>
+                </div>
+
+                <div class="floor-row">
+                  <div class="floor-label">1º Andar</div>
+                  <div class="units-row">
+                    <button class="unit-btn" data-unit="Apto 101">Apto 101</button>
+                    <button class="unit-btn" data-unit="Apto 102">Apto 102</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Painel Formulário de Lançamento Inline -->
+              <div class="glass-panel" id="inline-readings-form-box" style="display: flex; flex-direction: column; justify-content: center;">
+                <div class="text-center text-muted" id="readings-form-placeholder">
+                  <i data-lucide="mouse-pointer-click" style="width: 28px; height: 28px; margin-bottom: 8px;"></i>
+                  <p style="font-size: 0.78rem;">Selecione um apartamento ao lado para registrar as leituras e custos.</p>
+                </div>
+                
+                <form id="form-submit-readings" class="standard-form" style="display: none;">
+                  <h5 id="form-readings-title" style="font-family: var(--font-title); font-size: 1rem; font-weight: 700; border-bottom: 1px solid var(--border-glass); padding-bottom: 8px; margin-bottom: 10px;">Lançar Apto 102</h5>
+                  
+                  <div class="form-group" style="margin-bottom: 8px;">
+                    <label for="input-read-month"><i data-lucide="calendar"></i> Mês de Referência</label>
+                    <select id="input-read-month" style="width: 100%; padding: 6px 10px; border-radius: var(--border-radius-sm); background: var(--bg-glass); border: 1px solid var(--border-glass); color: #fff; font-family: var(--font-body); font-size: 0.76rem;" required>
+                      <option value="Janeiro/2026">Janeiro/2026</option>
+                      <option value="Fevereiro/2026">Fevereiro/2026</option>
+                      <option value="Março/2026">Março/2026</option>
+                      <option value="Abril/2026">Abril/2026</option>
+                      <option value="Maio/2026">Maio/2026</option>
+                      <option value="Junho/2026" selected>Junho/2026</option>
+                      <option value="Julho/2026">Julho/2026</option>
+                      <option value="Agosto/2026">Agosto/2026</option>
+                      <option value="Setembro/2026">Setembro/2026</option>
+                      <option value="Outubro/2026">Outubro/2026</option>
+                      <option value="Novembro/2026">Novembro/2026</option>
+                      <option value="Dezembro/2026">Dezembro/2026</option>
+                    </select>
+                  </div>
+                  
+                  <div class="form-group" style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.1); padding: 8px 10px; border-radius: var(--border-radius-sm);">
+                    <input type="checkbox" id="input-read-initial" style="width: 16px; height: 16px; cursor: pointer; accent-color: var(--color-indigo);">
+                    <label for="input-read-initial" style="margin-bottom: 0; cursor: pointer; font-size: 0.72rem; font-weight: 600; display: flex; align-items: center; gap: 4px;">
+                      <i data-lucide="play-circle" class="text-indigo" style="width: 14px; height: 14px;"></i> Este é o 1º lançamento (Leitura Inicial)
+                    </label>
+                  </div>
+                  
+                  <div class="form-group">
+                    <label for="input-read-water"><i data-lucide="droplet" class="text-cyan"></i> Água (Leitura Atual em m³)</label>
+                    <input type="number" id="input-read-water" min="0" step="0.001" placeholder="Ex: 145.240" required>
+                    <span class="box-note" style="margin-top: 2px;">Anterior: <strong id="lbl-prev-water">0 m³</strong></span>
+                  </div>
+
+                  <div class="form-group" style="margin-top: 4px;">
+                    <label for="input-read-gas"><i data-lucide="flame" class="text-orange"></i> Gás GLP (Leitura Atual em m³)</label>
+                    <input type="number" id="input-read-gas" min="0" step="0.001" placeholder="Ex: 88.450" required>
+                    <span class="box-note" style="margin-top: 2px;">Anterior: <strong id="lbl-prev-gas">0 m³</strong></span>
+                  </div>
+
+                  <!-- Visualizador Prévio de Custos Estimados -->
+                  <div class="fee-calculator-box glass-panel" style="padding: 10px; margin-top: 8px; font-size: 0.72rem; gap: 4px;">
+                    <div class="fee-row">
+                      <span>Consumo Água:</span>
+                      <strong class="text-cyan" id="lbl-water-consumed">0.00 m³</strong>
+                    </div>
+                    <div class="fee-row">
+                      <span>Custo Água (R$ 7,50/m³):</span>
+                      <strong class="text-cyan" id="lbl-water-cost-calc">R$ 0,00</strong>
+                    </div>
+                    <div class="fee-row border-top" style="padding-top: 4px; margin-top: 4px;"></div>
+                    <div class="fee-row">
+                      <span>Consumo Gás:</span>
+                      <strong class="text-orange" id="lbl-gas-consumed">0.00 m³</strong>
+                    </div>
+                    <div class="fee-row">
+                      <span>Custo Gás (R$ 18,00/m³):</span>
+                      <strong class="text-orange" id="lbl-gas-cost-calc">R$ 0,00</strong>
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-primary btn-block btn-sm" style="margin-top: 4px;">
+                    <i data-lucide="save"></i> Salvar Leituras & Custos
+                  </button>
+                </form>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Relatório de Leituras Lançadas -->
+          <div class="card glass-card" id="sindico-readings-report-card" style="margin-top: 20px;">
+            <div class="card-header-actions" style="margin-bottom: 12px;">
+              <div>
+                <h4 style="display: flex; align-items: center; gap: 8px;">
+                  <i data-lucide="file-spreadsheet" class="text-cyan"></i> Relatório de Leituras e Consumos
+                </h4>
+                <p class="card-desc" style="margin-bottom: 0;">Histórico e lançamento consolidado por mês de referência do Mediterrâneo.</p>
+              </div>
+              <div style="display: flex; gap: 10px; align-items: center;">
+                <label for="filter-report-month" style="font-size: 0.72rem; color: var(--text-secondary); margin-bottom: 0;">Filtrar Mês:</label>
+                <select id="filter-report-month" class="btn-outline btn-sm" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border-glass); border-radius: var(--border-radius-sm); color: #fff; font-size: 0.72rem; padding: 2px 10px; cursor: pointer; font-family: var(--font-body);">
+                  <option value="Todos">Todos os Prazos</option>
+                  <option value="Junho/2026" selected>Junho/2026</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="table-responsive" style="overflow-x: auto; margin-top: 10px;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.76rem; text-align: left; min-width: 780px;">
+                <thead>
+                  <tr style="border-bottom: 1px solid var(--border-glass); color: var(--text-secondary); font-weight: 600;">
+                    <th style="padding: 10px 8px;">Mês</th>
+                    <th style="padding: 10px 8px;">Apartamento</th>
+                    <th style="padding: 10px 8px;"><i data-lucide="droplet" class="text-cyan" style="width:12px;height:12px;display:inline;vertical-align:middle;margin-right:2px;"></i> Leitura Água</th>
+                    <th style="padding: 10px 8px;">Consumo Água</th>
+                    <th style="padding: 10px 8px;">Valor Água</th>
+                    <th style="padding: 10px 8px;"><i data-lucide="flame" class="text-orange" style="width:12px;height:12px;display:inline;vertical-align:middle;margin-right:2px;"></i> Leitura Gás</th>
+                    <th style="padding: 10px 8px;">Consumo Gás</th>
+                    <th style="padding: 10px 8px;">Valor Gás</th>
+                    <th style="padding: 10px 8px; text-align: right;">Total Geral</th>
+                    <th style="padding: 10px 8px; text-align: center;">Tipo</th>
+                  </tr>
+                </thead>
+                <tbody id="table-readings-report-body">
+                  <!-- Inserido dinamicamente via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Grade de Despesas Fixas (Otis, Celesc, Águas de Palhoça, etc.) -->
+          <div class="dashboard-grid">
+            
+            <!-- Bloco 1: Otis Elevadores -->
+            <div class="card glass-card credentials-card border-glow-indigo">
+              <div class="card-brand-header">
+                <span class="badge badge-indigo">Elevadores</span>
+                <i data-lucide="chevron-up" class="glow-indigo"></i>
+              </div>
+              
+              <div class="card-provider-info">
+                <h3>OTIS Elevadores</h3>
+                <p>Manutenção mensal dos elevadores prediais</p>
+              </div>
+
+              <div class="credentials-box">
+                <div class="cred-row">
+                  <span>Contrato:</span>
+                  <strong>PP5747</strong>
+                </div>
+                <div class="cred-row">
+                  <span>CNPJ Associado:</span>
+                  <span>26.389.372/0001-45</span>
+                </div>
+                <div class="cred-row pass-row">
+                  <span>Senha de Acesso:</span>
+                  <div class="password-wrapper">
+                    <span id="otis-password" class="masked-pass">••••••••••••••</span>
+                    <button class="btn-icon-sm" id="btn-toggle-otis-pass" title="Exibir Senha">
+                      <i data-lucide="eye" id="otis-pass-eye"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="credentials-actions">
+                <button class="btn btn-outline btn-sm btn-copy" data-copy="Mediterraneo01@" id="btn-copy-otis-pass">
+                  <i data-lucide="copy"></i> Copiar Senha
+                </button>
+                <a href="https://www.otis.com/pt/br" target="_blank" class="btn btn-indigo btn-sm text-center">
+                  <i data-lucide="external-link"></i> Abrir Portal Otis
+                </a>
+              </div>
+            </div>
+
+            <!-- Bloco 2: Celesc -->
+            <div class="card glass-card credentials-card border-glow-orange">
+              <div class="card-brand-header">
+                <span class="badge badge-alert">Energia</span>
+                <i data-lucide="zap" class="glow-orange"></i>
+              </div>
+              
+              <div class="card-provider-info">
+                <h3>CELESC Distribuidora</h3>
+                <p>Energia elétrica das áreas comuns e guarita</p>
+              </div>
+
+              <div class="credentials-box">
+                <div class="cred-row">
+                  <span>Suporte WhatsApp:</span>
+                  <strong class="text-orange">+55 (48) 9860-0067</strong>
+                </div>
+                <div class="cred-row">
+                  <span>E-mail de Acesso:</span>
+                  <span>murilomediterraneo@gmail.com</span>
+                </div>
+                <div class="cred-row pass-row">
+                  <span>Senha do Portal:</span>
+                  <div class="password-wrapper">
+                    <span id="celesc-password" class="masked-pass">••••••••••</span>
+                    <button class="btn-icon-sm" id="btn-toggle-celesc-pass" title="Exibir Senha">
+                      <i data-lucide="eye" id="celesc-pass-eye"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="credentials-actions">
+                <button class="btn btn-outline btn-sm btn-copy" data-copy="Salm@o507" id="btn-copy-celesc-pass">
+                  <i data-lucide="copy"></i> Copiar Senha
+                </button>
+                <a href="https://atendimento.celesc.com.br" target="_blank" class="btn btn-orange btn-sm text-center">
+                  <i data-lucide="external-link"></i> Abrir Portal Celesc
+                </a>
+              </div>
+            </div>
+
+
+            <!-- Bloco 3: Águas de Palhoça -->
+            <div class="card glass-card credentials-card border-glow-cyan">
+              <div class="card-brand-header">
+                <span class="badge badge-cyan">Água e Esgoto</span>
+                <i data-lucide="droplet" class="glow-cyan"></i>
+              </div>
+              
+              <div class="card-provider-info">
+                <h3>ÁGUAS DE PALHOÇA</h3>
+                <p>Abastecimento de água tratada e rede sanitária</p>
+              </div>
+
+              <div class="contact-details-box">
+                <div class="cred-row">
+                  <span>Suporte WhatsApp:</span>
+                  <strong class="text-cyan">+55 (800) 595-4444</strong>
+                </div>
+                <p class="box-note"><i data-lucide="info"></i> Caso a fatura não seja enviada eletronicamente ou entregue via correios, solicite a 2ª via ou atualização cadastral direto pelo WhatsApp.</p>
+              </div>
+
+              <div class="credentials-actions mt-auto">
+                <button class="btn btn-cyan btn-block text-center btn-whatsapp-request" data-provider="Águas de Palhoça" data-phone="558005954444">
+                  <i data-lucide="message-circle"></i> Solicitar 2ª Via no WhatsApp
+                </button>
+              </div>
+            </div>
+
+            <!-- Bloco 4: Supabase (Banco de Dados do Portal) -->
+            <div class="card glass-card credentials-card border-glow-indigo">
+              <div class="card-brand-header">
+                <span class="badge badge-indigo">Banco de Dados</span>
+                <i data-lucide="database" class="glow-indigo"></i>
+              </div>
+
+              <div class="card-provider-info">
+                <h3>SUPABASE (Portal DB)</h3>
+                <p>Banco de dados e backend do portal Mar Mediterrâneo</p>
+              </div>
+
+              <div class="credentials-box">
+                <div class="cred-row">
+                  <span>E-mail Admin:</span>
+                  <span>murilomediterraneo@gmail.com</span>
+                </div>
+                <div class="cred-row pass-row">
+                  <span>Senha Admin:</span>
+                  <div class="password-wrapper">
+                    <span id="supabase-password" class="masked-pass">••••••••••••••</span>
+                    <button class="btn-icon-sm" id="btn-toggle-supabase-pass" title="Exibir Senha">
+                      <i data-lucide="eye" id="supabase-pass-eye"></i>
+                    </button>
+                  </div>
+                </div>
+                <div class="cred-row">
+                  <span>Projeto:</span>
+                  <span style="font-size:0.7rem;color:var(--color-indigo);">lwateilrejybbgwrlvxd</span>
+                </div>
+              </div>
+
+              <div class="credentials-actions">
+                <button class="btn btn-outline btn-sm btn-copy" data-copy="t+Y_EPK%d%#$v8h" id="btn-copy-supabase-pass">
+                  <i data-lucide="copy"></i> Copiar Senha
+                </button>
+                <a href="https://supabase.com/dashboard" target="_blank" class="btn btn-indigo btn-sm text-center">
+                  <i data-lucide="external-link"></i> Abrir Supabase
+                </a>
+              </div>
+            </div>
+
+            <!-- Bloco 5: Outras Despesas Fixas (Gás, Seguro Anual, ISS) -->
+            <div class="card glass-card col-span-3">
+              <h4>Cronograma Financeiro e Prazos Operacionais</h4>
+              <p class="card-desc">Controle de renovações de seguros, abastecimento de gás e recolhimento de taxas tributárias.</p>
+              
+              <div class="operational-deadlines-grid">
+                
+                <!-- Card Seguro Anual -->
+                <div class="deadline-item-box glass-panel">
+                  <div class="deadline-header">
+                    <span class="badge badge-success"><i data-lucide="shield"></i> Seguro Obrigatório</span>
+                    <strong class="text-emerald">Parcela 4/10</strong>
+                  </div>
+                  <h5>Seguro Predial Contra Incêndio</h5>
+                  <p>Renovação anual efetuada e parcelas negociadas diretamente pelo síndico junto à corretora parceira.</p>
+                  <div class="deadline-footer">
+                    <span>Próximo vencimento:</span>
+                    <strong>15/06/2026</strong>
+                  </div>
+                </div>
+
+                <!-- Card Gás de Abastecimento -->
+                <div class="deadline-item-box glass-panel">
+                  <div class="deadline-header">
+                    <span class="badge badge-indigo"><i data-lucide="flame"></i> Abastecimento Gás</span>
+                    <strong class="text-indigo">Sob Demanda</strong>
+                  </div>
+                  <h5>Recarga de Gás GLP Predial</h5>
+                  <p>Pagamento devido a cada abastecimento efetuado pela distribuidora. Prazo curto de alguns dias após recarga.</p>
+                  <div class="deadline-footer">
+                    <span>Status de abastecimento:</span>
+                    <strong>Efetuado em 29/05 • Pagar até 05/06</strong>
+                  </div>
+                </div>
+
+                <!-- Card ISS -->
+                <div class="deadline-item-box glass-panel">
+                  <div class="deadline-header">
+                    <span class="badge badge-alert"><i data-lucide="file-spreadsheet"></i> Tributário</span>
+                    <strong class="text-red">Mensal</strong>
+                  </div>
+                  <h5>ISS (Imposto Sobre Serviços)</h5>
+                  <p>Retenção e recolhimento tributário sobre serviços de manutenção prestados ao condomínio Mar Mediterrâneo.</p>
+                  <div class="deadline-footer">
+                    <span>Vencimento do imposto:</span>
+                    <strong>20/06/2026</strong>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- NOTIFICAÇÃO FLUTUANTE (TOAST) -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- MODAL DE VISUALIZAÇÃO DE ARQUIVOS (SIMULAÇÃO) -->
+  <div class="modal-overlay" id="doc-modal">
+    <div class="card glass-card modal-card">
+      <div class="modal-header">
+        <h4 id="modal-title">Visualizando Documento</h4>
+        <button class="btn-icon-sm" id="btn-close-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body text-center">
+        <div class="downloading-animation">
+          <i data-lucide="file-text" class="doc-download-icon text-cyan pulse-animation"></i>
+          <p id="modal-message">Iniciando download simulado de...</p>
+          <div class="progress-bar-container w-200 margin-auto mt-20">
+            <div class="progress-bar bar-cyan" id="download-progress" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CADASTRAR NOVA MISSÃO -->
+  <div class="modal-overlay" id="modal-add-mission">
+    <div class="card glass-card modal-card" style="max-width: 500px; width: 100%;">
+      <div class="modal-header">
+        <h4>Cadastrar Nova Missão</h4>
+        <button class="btn-icon-sm" id="btn-close-add-mission-modal"><i data-lucide="x"></i></button>
+      </div>
+      <form id="form-add-mission" class="standard-form" style="padding-top: 10px;">
+        <div class="form-group">
+          <label for="mission-title"><i data-lucide="type"></i> Título da Missão</label>
+          <input type="text" id="mission-title" placeholder="Ex: Limpeza técnica das garagens" required>
+        </div>
+        <div class="form-group">
+          <label for="mission-desc"><i data-lucide="align-left"></i> Descrição/Detalhes</label>
+          <textarea id="mission-desc" rows="3" placeholder="Descreva os detalhes operacionais desta tarefa..." required></textarea>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label for="mission-recurrence"><i data-lucide="refresh-cw"></i> Recorrência</label>
+            <select id="mission-recurrence" required>
+              <option value="semanal" selected>Semanal</option>
+              <option value="quinzenal">Quinzenal</option>
+              <option value="mensal">Mensal</option>
+              <option value="semestral">Semestral</option>
+              <option value="anual">Anual</option>
+              <option value="personalizado">Personalizado...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="mission-due-date"><i data-lucide="calendar"></i> Prazo/Vencimento</label>
+            <input type="date" id="mission-due-date" required>
+          </div>
+        </div>
+        
+        <!-- Campo adicional para recorrência personalizada -->
+        <div class="form-group" id="mission-custom-recurrence-box" style="display: none; animation: fadeIn 0.3s ease-out;">
+          <label for="mission-custom-recurrence-input"><i data-lucide="edit-3"></i> Descreva a Recorrência Personalizada</label>
+          <input type="text" id="mission-custom-recurrence-input" placeholder="Ex: A cada recarga de gás, A cada 45 dias...">
+        </div>
+
+        <div class="form-group" style="flex-direction: row; align-items: center; gap: 8px; margin-top: 4px;">
+          <input type="checkbox" id="mission-is-recurring" checked style="width: auto; cursor: pointer;">
+          <label for="mission-is-recurring" style="cursor: pointer; margin-bottom: 0;">Missão Recorrente (Repete automaticamente)</label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="margin-top: 10px;">
+          <i data-lucide="plus-circle"></i> Criar Missão
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: DETALHES DA MISSÃO -->
+  <div class="modal-overlay" id="modal-mission-details">
+    <div class="card glass-card modal-card" style="max-width: 460px; width: 100%;">
+      <div class="modal-header">
+        <h4 id="det-mission-title">Detalhes da Missão</h4>
+        <button class="btn-icon-sm" id="btn-close-mission-details-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" style="padding-top: 15px; display: flex; flex-direction: column; gap: 16px;">
+        <span class="badge badge-indigo" id="det-mission-badge" style="width: fit-content; font-size: 0.72rem;">Recorrência</span>
+        <div>
+          <h5 style="color: var(--text-secondary); font-size: 0.78rem; text-transform: uppercase; font-weight: 700; margin-bottom: 4px;">Descrição</h5>
+          <p id="det-mission-desc" style="font-size: 0.88rem; line-height: 1.6; color: var(--text-primary);"></p>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; border-top: 1px solid var(--border-glass); padding-top: 14px;">
+          <div>
+            <span style="font-size: 0.72rem; color: var(--text-secondary);">Prazo de Execução:</span>
+            <div id="det-mission-due" style="font-size: 0.84rem; font-weight: 700; color: var(--color-cyan); margin-top: 2px;"></div>
+          </div>
+          <div>
+            <span style="font-size: 0.72rem; color: var(--text-secondary);">Status da Missão:</span>
+            <div id="det-mission-status" style="font-size: 0.84rem; font-weight: 700; color: var(--color-emerald); margin-top: 2px;">Pendente</div>
+          </div>
+        </div>
+        <div id="det-recurrence-warning-box" class="glass-panel" style="padding: 10px; font-size: 0.72rem; display: flex; align-items: center; gap: 6px;">
+          <i data-lucide="info" class="text-indigo" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+          <span>Esta missão é recorrente e será redefinida automaticamente no final de cada período.</span>
+        </div>
+        <div style="display: flex; gap: 10px; margin-top: 10px; border-top: 1px solid var(--border-glass); padding-top: 14px;">
+          <button class="btn btn-outline btn-sm" id="btn-toggle-mission-recurrence" style="flex-grow: 1; font-size: 0.75rem; border-color: var(--border-glass);">
+            <i data-lucide="refresh-cw-off"></i> Parar Recorrência
+          </button>
+          <button class="btn btn-primary btn-sm" id="btn-complete-mission-details" style="flex-grow: 1; font-size: 0.75rem;">
+            <i data-lucide="check-circle"></i> Concluir Missão
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS Principal -->
+  <script src="script.js"></script>
+</body>
+</html>
