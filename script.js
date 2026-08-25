@@ -12,7 +12,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 // ============================================================
 // CONSTANTES FIXAS DO CONDOMÍNIO
 // ============================================================
-const CONSUMPTION_RATES = { water: 7.50, gas: 18.00 };
+const CONSUMPTION_RATES = { water: 7.50, gas: 23.17 };
 
 const ALL_YEAR_MONTHS = [
   'Janeiro/2026','Fevereiro/2026','Março/2026','Abril/2026',
